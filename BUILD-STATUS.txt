@@ -1,0 +1,12 @@
+TASKORAE ANDROID SOURCE - BUILD STATUS
+
+Version: 1.0.4 source
+Minimum Android version: Android 10 (API 29)
+
+This package contains Flutter source, not an APK.
+
+The app uses the Taskorae Platform mobile API for authentication and existing core data. Staff directory, presence and internal staff messaging use the separate Taskorae Mobile App Connector API at /wp-json/taskorae-mobile-app/v1/.
+
+No APK has been compiled, signed or device-tested. The current environment does not contain Flutter, Dart, Gradle or Android SDK, and cannot retrieve missing build dependencies.
+
+Current known missing product features include native SIP/WebRTC calling, customer chat inbox, push notifications, attachments/voice notes and complete mobile workflows for all business modules.

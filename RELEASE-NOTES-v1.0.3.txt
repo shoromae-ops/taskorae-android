@@ -1,0 +1,8 @@
+Taskorae Mobile v1.0.3
+- Android minimum version remains Android 10 / API 29.
+- Added tenant-aware staff directory integration.
+- Added app availability heartbeat; SIP registration remains separately reported.
+- Added internal staff direct and group text messaging screens.
+- Added periodic refresh for staff conversations and messages.
+- Requires Taskorae Platform 0.13.54 mobile communications API add-on.
+- SIP calling and customer chat integration remain pending.

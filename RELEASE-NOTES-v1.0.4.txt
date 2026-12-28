@@ -1,0 +1,9 @@
+Taskorae Android source v1.0.4
+
+Changed:
+- Staff directory, app-presence heartbeat and internal staff chat now use the separate Taskorae Mobile App Connector REST namespace (/wp-json/taskorae-mobile-app/v1/).
+- Login and existing core mobile API calls remain on the Taskorae Platform mobile API namespace.
+- The communications API uses the same existing bearer token, but a separate Dio client/base path.
+
+Build status:
+- Source update only. Flutter/Dart/Android SDK are not available in the current build environment, so this source has not been compiled or tested on a device.
