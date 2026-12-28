@@ -148,10 +148,157 @@ class _InternalChatsPageState extends State<InternalChatsPage> {
   Future<void> newChat() async {
     List<dynamic> staff=[]; try { staff=await TaskoraeApi.instance.getStaff(); } catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));return;}
     if(!mounted)return; await loadMe(); final selected=<int>{}; String title='';
-    final result=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,setDialog)=>AlertDialog(title:const Text('Start staff chat'),content:SizedBox(width:340,child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(decoration:const InputDecoration(labelText:'Group name (optional)'),onChanged:(v)=>title=v),const SizedBox(height:8),SizedBox(height:260,child:ListView(children:staff.where((raw)=>(int.tryParse('${(raw as Map)['user_id']}')??0)!=myUserId).map((raw){final s=Map<String,dynamic>.from(raw);final id=int.tryParse('${s['user_id']}')??0;return CheckboxListTile(dense:true,value:selected.contains(id),title:Text('${s['name']??'Staff'}'),subtitle:Text('Ext. ${s['extension']??'—'} · ${s['availability']??'offline'}'),onChanged:(v)=>setDialog(()=>v==true?selected.add(id):selected.remove(id)));}).toList()))])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:selected.isEmpty?null:()=>Navigator.pop(ctx,true),child:const Text('Continue'))]));
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: const Text('Start staff chat'),
+          content: SizedBox(
+            width: 340,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  decoration: const InputDecoration(labelText: 'Group name (optional)'),
+                  onChanged: (v) => title = v,
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 260,
+                  child: ListView(
+                    children: staff
+                        .where((raw) =>
+                            (int.tryParse('${(raw as Map)['user_id']}') ?? 0) != myUserId)
+                        .map((raw) {
+                      final s = Map<String, dynamic>.from(raw);
+                      final id = int.tryParse('${s['user_id']}') ?? 0;
+                      return CheckboxListTile(
+                        dense: true,
+                        value: selected.contains(id),
+                        title: Text('${s['name'] ?? 'Staff'}'),
+                        subtitle: Text(
+                          'Ext. ${s['extension'] ?? '—'} · ${s['availability'] ?? 'offline'}',
+                        ),
+                        onChanged: (v) {
+                          setDialog(() {
+                            if (v == true) {
+                              selected.add(id);
+                            } else {
+                              selected.remove(id);
+                            }
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: selected.isEmpty ? null : () => Navigator.pop(ctx, true),
+              child: const Text('Continue'),
+            ),
+          ],
+        ),
+      ),
+    );
     if(result!=true)return; try { final isGroup=selected.length>1; final r=await TaskoraeApi.instance.createStaffThread(type:isGroup?'group':'direct',memberIds:selected.toList(),title:title.trim().isEmpty?'Staff group':title.trim()); await load(); final id=int.tryParse('${r['thread_id']}')??0; if(id>0&&mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>StaffThreadPage(threadId:id,title:isGroup?(title.trim().isEmpty?'Staff group':title.trim()):'Staff chat'))); } catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}
   }
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Internal staff chats'),actions:[IconButton(onPressed:load,icon:const Icon(Icons.refresh))]),floatingActionButton:FloatingActionButton(backgroundColor:brand,onPressed:newChat,child:const Icon(Icons.add,color:Colors.white)),body:loading?const Center(child:CircularProgressIndicator()):error!=null?Center(child:Text(error!)):RefreshIndicator(onRefresh:load,child:threads.isEmpty?ListView(children:[const SizedBox(height:130),const Icon(Icons.forum_outlined,size:48,color:Colors.black38),const SizedBox(height:12),const Center(child:Text('No staff conversations yet')),const Center(child:Text('Start a private chat or create a group.',style:TextStyle(color:Colors.black54,fontSize:12)))]):ListView.separated(itemCount:threads.length,padding:const EdgeInsets.all(12),separatorBuilder:(_,__)=>const SizedBox(height:6),itemBuilder:(ctx,i){final t=Map<String,dynamic>.from(threads[i]);final id=int.tryParse('${t['id']}')??0;final unread=int.tryParse('${t['unread_count']}')??0;return Card(color:Colors.white,child:ListTile(leading:CircleAvatar(backgroundColor:brand.withOpacity(.1),child:Icon(t['thread_type']=='group'?Icons.groups:Icons.person,color:brand)),title:Text('${t['title']??(t['thread_type']=='group'?'Staff group':(t['peer_name']??'Direct chat'))}'),subtitle:Text('${t['last_message']??'No messages yet'}',maxLines:1,overflow:TextOverflow.ellipsis),trailing:unread>0?CircleAvatar(radius:12,backgroundColor:brand,child:Text('$unread',style:const TextStyle(color:Colors.white,fontSize:10))):const Icon(Icons.chevron_right),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>StaffThreadPage(threadId:id,title:'${t['title']??t['peer_name']??'Staff chat'}'))).then((_)=>load())));}));
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Internal staff chats'),
+        actions: [
+          IconButton(onPressed: load, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: brand,
+        onPressed: newChat,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : error != null
+              ? Center(child: Text(error!))
+              : RefreshIndicator(
+                  onRefresh: load,
+                  child: threads.isEmpty
+                      ? ListView(
+                          children: [
+                            const SizedBox(height: 130),
+                            const Icon(Icons.forum_outlined, size: 48, color: Colors.black38),
+                            const SizedBox(height: 12),
+                            const Center(child: Text('No staff conversations yet')),
+                            const Center(
+                              child: Text(
+                                'Start a private chat or create a group.',
+                                style: TextStyle(color: Colors.black54, fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        )
+                      : ListView.separated(
+                          itemCount: threads.length,
+                          padding: const EdgeInsets.all(12),
+                          separatorBuilder: (_, __) => const SizedBox(height: 6),
+                          itemBuilder: (ctx, i) {
+                            final t = Map<String, dynamic>.from(threads[i]);
+                            final id = int.tryParse('${t['id']}') ?? 0;
+                            final unread = int.tryParse('${t['unread_count']}') ?? 0;
+                            return Card(
+                              color: Colors.white,
+                              child: ListTile(
+                                leading: CircleAvatar(
+                                  backgroundColor: brand.withOpacity(.1),
+                                  child: Icon(
+                                    t['thread_type'] == 'group' ? Icons.groups : Icons.person,
+                                    color: brand,
+                                  ),
+                                ),
+                                title: Text(
+                                  '${t['title'] ?? (t['thread_type'] == 'group' ? 'Staff group' : (t['peer_name'] ?? 'Direct chat'))}',
+                                ),
+                                subtitle: Text(
+                                  '${t['last_message'] ?? 'No messages yet'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                trailing: unread > 0
+                                    ? CircleAvatar(
+                                        radius: 12,
+                                        backgroundColor: brand,
+                                        child: Text(
+                                          '$unread',
+                                          style: const TextStyle(color: Colors.white, fontSize: 10),
+                                        ),
+                                      )
+                                    : const Icon(Icons.chevron_right),
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => StaffThreadPage(
+                                        threadId: id,
+                                        title: '${t['title'] ?? t['peer_name'] ?? 'Staff chat'}',
+                                      ),
+                                    ),
+                                  ).then((_) => load());
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                ),
+    );
+  }
 }
 
 class StaffThreadPage extends StatefulWidget { final int threadId; final String title; const StaffThreadPage({super.key,required this.threadId,required this.title}); @override State<StaffThreadPage> createState()=>_StaffThreadPageState(); }
@@ -171,7 +318,129 @@ IconData _icon(String s)=>switch(s){'people_alt'=>Icons.people_alt_outlined,'tre
 String _path(String s)=>switch(s){'Customers'=>'/customers','Jobs & repairs'=>'/jobs','Quotations'=>'/documents?type=quotation','Inventory'=>'/products','Communications'=>'/conversations','Reports'=>'/dashboard',_=>'/dashboard'};
 
 class CustomersPage extends StatefulWidget{const CustomersPage({super.key});@override State<CustomersPage> createState()=>_CustomersPageState();}
-class _CustomersPageState extends State<CustomersPage>{List<dynamic> items=[];bool busy=true;final search=TextEditingController();@override void initState(){super.initState();load();}Future<void> load()async{setState(()=>busy=true);try{items=await TaskoraeApi.instance.getItems('/customers',{'search':search.text});}catch(_){}if(mounted)setState(()=>busy=false);}Future<void> add()async{final n=TextEditingController(),e=TextEditingController(),p=TextEditingController();final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('New customer'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:n,decoration:const InputDecoration(labelText:'Customer / company name')),TextField(controller:e,decoration:const InputDecoration(labelText:'Email')),TextField(controller:p,decoration:const InputDecoration(labelText:'Phone'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Save'))]));if(ok==true&&n.text.trim().isNotEmpty){await TaskoraeApi.instance.postMap('/customers',{'display_name':n.text,'email':e.text,'phone':p.text});load();}}@override Widget build(BuildContext c)=>Scaffold(body:Column(children:[Padding(padding:const EdgeInsets.all(14),child:TextField(controller:search,onSubmitted:(_)=>load(),decoration:InputDecoration(hintText:'Search customers',prefixIcon:const Icon(Icons.search),suffixIcon:IconButton(onPressed:load,icon:const Icon(Icons.search)),border:OutlineInputBorder(borderRadius:BorderRadius.circular(14))))),Expanded(child:busy?const Center(child:CircularProgressIndicator()):RefreshIndicator(onRefresh:load,child:ListView.builder(itemCount:items.length,itemBuilder:(c,i){final x=Map<String,dynamic>.from(items[i]);return Card(color:Colors.white,margin:const EdgeInsets.symmetric(horizontal:12,vertical:5),child:ListTile(leading:CircleAvatar(backgroundColor:brand.withOpacity(.1),child:const Icon(Icons.person,color:brand)),title:Text('${x['display_name']??''}'),subtitle:Text('${x['email']??''}  ${x['phone']??''}'),trailing:const Icon(Icons.chevron_right)));}))) ]),floatingActionButton:FloatingActionButton(backgroundColor:brand,onPressed:add,child:const Icon(Icons.add,color:Colors.white)));}}
+class _CustomersPageState extends State<CustomersPage> {
+  List<dynamic> items = [];
+  bool busy = true;
+  final search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
+
+  Future<void> load() async {
+    setState(() => busy = true);
+    try {
+      items = await TaskoraeApi.instance.getItems('/customers', {'search': search.text});
+    } catch (_) {}
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> add() async {
+    final n = TextEditingController();
+    final e = TextEditingController();
+    final p = TextEditingController();
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('New customer'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: n, decoration: const InputDecoration(labelText: 'Customer / company name')),
+            TextField(controller: e, decoration: const InputDecoration(labelText: 'Email')),
+            TextField(controller: p, decoration: const InputDecoration(labelText: 'Phone')),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+
+    if (ok == true && n.text.trim().isNotEmpty) {
+      await TaskoraeApi.instance.postMap('/customers', {
+        'display_name': n.text,
+        'email': e.text,
+        'phone': p.text,
+      });
+      await load();
+    }
+
+    n.dispose();
+    e.dispose();
+    p.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    return Scaffold(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: TextField(
+              controller: search,
+              onSubmitted: (_) => load(),
+              decoration: InputDecoration(
+                hintText: 'Search customers',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: IconButton(onPressed: load, icon: const Icon(Icons.search)),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
+          Expanded(
+            child: busy
+                ? const Center(child: CircularProgressIndicator())
+                : RefreshIndicator(
+                    onRefresh: load,
+                    child: ListView.builder(
+                      itemCount: items.length,
+                      itemBuilder: (c, i) {
+                        final x = Map<String, dynamic>.from(items[i]);
+                        return Card(
+                          color: Colors.white,
+                          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: brand.withOpacity(.1),
+                              child: const Icon(Icons.person, color: brand),
+                            ),
+                            title: Text('${x['display_name'] ?? ''}'),
+                            subtitle: Text('${x['email'] ?? ''}  ${x['phone'] ?? ''}'),
+                            trailing: const Icon(Icons.chevron_right),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        backgroundColor: brand,
+        onPressed: add,
+        child: const Icon(Icons.add, color: Colors.white),
+      ),
+    );
+  }
+}
 
 class JobsPage extends StatelessWidget{const JobsPage({super.key});@override Widget build(BuildContext c)=>const ModuleListPage(title:'Jobs & repairs',path:'/jobs');}
 class FinancePage extends StatelessWidget{const FinancePage({super.key});@override Widget build(BuildContext c)=>const ModuleListPage(title:'Finance documents',path:'/documents');}
